@@ -58,6 +58,7 @@ class ScreenCaptureService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        android.widget.Toast.makeText(this, "Service onCreate", android.widget.Toast.LENGTH_LONG).show()
         createChannel()
         startForegroundCompat()
         val thread = HandlerThread("capture").also { it.start() }
