@@ -166,6 +166,7 @@ class ScreenCaptureService : Service() {
         if (cropped !== bmp) bmp.recycle()
 
         val detections = detector?.detect(cropped) ?: emptyList()
+        android.util.Log.d("Capture", "detect size=${detections.size}")
         cropped.recycle()
 
         OverlayService.updateDetections(detections, width, height)
