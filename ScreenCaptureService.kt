@@ -102,7 +102,7 @@ class ScreenCaptureService : Service() {
 
     private fun startCapture(resultCode: Int, data: Intent) {
         if (isRunning) return
-
+        android.widget.Toast.makeText(this, "startCapture entered", android.widget.Toast.LENGTH_SHORT).show()
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
