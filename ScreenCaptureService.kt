@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -20,13 +21,13 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.DisplayMetrics
+import android.view.Gravity
 import android.view.WindowManager
 
 class ScreenCaptureService : Service() {
 
     companion object {
         const val ACTION_START = "start"
-        const val ACTION_STOP = "stop"
         const val EXTRA_RESULT_CODE = "code"
         const val EXTRA_RESULT_DATA = "data"
         const val CHANNEL_ID = "game_overlay_capture"
@@ -43,6 +44,10 @@ class ScreenCaptureService : Service() {
     private var handlerThread: HandlerThread? = null
     private var detector: TFLiteHelper? = null
 
+    private var wm: WindowManager? = null
+    private var overlayView: OverlayView? = null
+    private var overlayAdded = false
+
     private var width = 0
     private var height = 0
     private var density = 0
@@ -54,6 +59,7 @@ class ScreenCaptureService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        startForegroundCompat()
         val thread = HandlerThread("capture").also { it.start() }
         handlerThread = thread
         handler = Handler(thread.looper)
@@ -61,15 +67,11 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START -> {
-                startForegroundCompat()
-                val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
-                @Suppress("DEPRECATION")
-                val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
-                if (data != null) startCapture(code, data)
-            }
-            ACTION_STOP -> stopSelf()
+        if (intent?.action == ACTION_START) {
+            val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+            @Suppress("DEPRECATION")
+            val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
+            if (data != null) startCapture(code, data)
         }
         return START_NOT_STICKY
     }
@@ -100,10 +102,10 @@ class ScreenCaptureService : Service() {
 
     private fun startCapture(resultCode: Int, data: Intent) {
         if (isRunning) return
-        val wm = getSystemService(WindowManager::class.java)
+
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
-        wm.defaultDisplay.getRealMetrics(metrics)
+        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
         width = metrics.widthPixels
         height = metrics.heightPixels
         density = metrics.densityDpi
@@ -148,7 +150,45 @@ class ScreenCaptureService : Service() {
             }
         }, handler)
 
+        addOverlay()
         isRunning = true
+    }
+
+    private fun addOverlay() {
+        if (overlayAdded) return
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+        val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val color = prefs.getInt("color", Color.RED)
+        val thickness = prefs.getFloat("thickness", 3f)
+        val alpha = prefs.getFloat("alpha", 1f)
+
+        val v = OverlayView(this).apply { setStyle(color, thickness, alpha) }
+
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+
+        val p = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+
+        overlayView = v
+        try {
+            wm?.addView(v, p)
+            overlayAdded = true
+        } catch (t: Throwable) {
+            android.widget.Toast.makeText(this, "addView err: ${t.message}", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun processImage(image: Image) {
@@ -166,14 +206,18 @@ class ScreenCaptureService : Service() {
         if (cropped !== bmp) bmp.recycle()
 
         val detections = detector?.detect(cropped) ?: emptyList()
-        android.util.Log.d("Capture", "detect size=${detections.size}")
         cropped.recycle()
 
-        OverlayService.updateDetections(detections, width, height)
+        overlayView?.post {
+            overlayView?.setDetections(detections, width, height)
+        }
     }
 
     override fun onDestroy() {
         isRunning = false
+        try { wm?.removeView(overlayView) } catch (_: Throwable) {}
+        overlayView = null
+        overlayAdded = false
         try { virtualDisplay?.release() } catch (_: Throwable) {}
         try { imageReader?.close() } catch (_: Throwable) {}
         try { projection?.stop() } catch (_: Throwable) {}
@@ -182,3 +226,6 @@ class ScreenCaptureService : Service() {
         super.onDestroy()
     }
 }
+        
+
+        
