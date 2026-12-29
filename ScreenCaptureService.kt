@@ -186,6 +186,7 @@ class ScreenCaptureService : Service() {
         try {
             wm?.addView(v, p)
             overlayAdded = true
+            android.widget.Toast.makeText(this, "Overlay added", android.widget.Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             android.widget.Toast.makeText(this, "addView err: ${t.message}", android.widget.Toast.LENGTH_LONG).show()
         }
