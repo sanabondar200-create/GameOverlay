@@ -94,7 +94,7 @@ class TFLiteHelper(context: Context) : AutoCloseable {
 
         for (i in 0 until count) {
             val score = outputScores[0][i]
-            if (score < SCORE_THRESHOLD) continue
+            if (score < 0.05f) continue
             val cls = outputClasses[0][i].toInt()
             val box = outputBoxes[0][i]
             val top = box[0].coerceIn(0f, 1f)
