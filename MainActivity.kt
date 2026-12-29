@@ -34,7 +34,8 @@ class MainActivity : AppCompatActivity() {
     action = ScreenCaptureService.ACTION_START
     putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, res.resultCode)
     putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, res.data)
-            }startService(svc)
+            }
+            ContextCompat.startForegroundService(this, svc)
             startOverlayService()
         } else {
             Toast.makeText(this, "Захват экрана отклонён", Toast.LENGTH_SHORT).show()
