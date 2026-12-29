@@ -86,6 +86,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startOverlayService() {
-    try { java.io.File(filesDir, "ov.txt").appendText("startService called\n") } catch (_: Throwable) {}
+    Toast.makeText(this, "startOverlayService called", Toast.LENGTH_SHORT).show()
     startService(Intent(this, OverlayService::class.java))
     }
