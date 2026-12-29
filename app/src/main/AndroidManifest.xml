@@ -35,8 +35,13 @@
             android:foregroundServiceType="mediaProjection" />
 
         <service
-            android:name=".OverlayService"
-            android:exported="false" />
+    android:name=".OverlayService"
+    android:exported="false"
+    android:foregroundServiceType="specialUse">
+    <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="overlay" />
+</service>
 
         <service
             android:name=".FloatingMenuService"
