@@ -86,7 +86,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startOverlayService() {
-        val i = Intent(this, OverlayService::class.java)
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+    startService(Intent(this, OverlayService::class.java))
     }
 }
