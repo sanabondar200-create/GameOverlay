@@ -63,7 +63,7 @@ class ScreenCaptureService : Service() {
         val thread = HandlerThread("capture").also { it.start() }
         handlerThread = thread
         handler = Handler(thread.looper)
-        detector = TFLiteHelper(this)
+       // detector = TFLiteHelper(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
