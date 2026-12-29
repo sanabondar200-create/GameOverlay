@@ -31,11 +31,10 @@ class MainActivity : AppCompatActivity() {
     ) { res ->
         if (res.resultCode == RESULT_OK && res.data != null) {
             val svc = Intent(this, ScreenCaptureService::class.java).apply {
-                action = ScreenCaptureService.ACTION_START
-                putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, res.resultCode)
-                putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, res.data)
-            }
-            ContextCompat.startForegroundService(this, svc)
+    action = ScreenCaptureService.ACTION_START
+    putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, res.resultCode)
+    putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, res.data)
+            }startService(svc)
             startOverlayService()
         } else {
             Toast.makeText(this, "Захват экрана отклонён", Toast.LENGTH_SHORT).show()
