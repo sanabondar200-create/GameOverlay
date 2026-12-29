@@ -87,7 +87,10 @@ class OverlayView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val dbg = Paint().apply { color = Color.YELLOW; textSize = 48f }
+        canvas.drawText("det=${boxes.size}", 40f, 80f, dbg)
         if (boxes.isEmpty()) return
+        
         val scale = frame.width() / srcW
 
         for (d in boxes) {
