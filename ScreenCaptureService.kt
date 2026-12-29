@@ -67,6 +67,8 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val dbgData = intent?.getParcelableExtra<Intent>(EXTRA_RESULT_DATA) != null
+android.widget.Toast.makeText(this, "onStartCommand action=${intent?.action} data=$dbgData", android.widget.Toast.LENGTH_LONG).show()
         if (intent?.action == ACTION_START) {
             val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
             @Suppress("DEPRECATION")
