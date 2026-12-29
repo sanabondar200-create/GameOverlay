@@ -71,7 +71,13 @@ class ScreenCaptureService : Service() {
             val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
             @Suppress("DEPRECATION")
             val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
-            if (data != null) startCapture(code, data)
+            if (data != null) {
+    try {
+        startCapture(code, data)
+    } catch (t: Throwable) {
+        android.widget.Toast.makeText(this, "startCapture err: ${t.message}", android.widget.Toast.LENGTH_LONG).show()
+    }
+            }
         }
         return START_NOT_STICKY
     }
