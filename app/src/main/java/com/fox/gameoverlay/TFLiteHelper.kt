@@ -22,7 +22,7 @@ class TFLiteHelper(context: Context) : AutoCloseable {
         const val INPUT_SIZE = 300
         const val NUM_CLASSES = 90
         const val NUM_BOXES = 10
-        const val SCORE_THRESHOLD = 0.45f
+        const val SCORE_THRESHOLD = 0.2f
 
         private val LABELS = arrayOf(
             "person","bicycle","car","motorcycle","airplane","bus","train","truck","boat",
