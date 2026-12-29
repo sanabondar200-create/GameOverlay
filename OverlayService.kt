@@ -51,6 +51,7 @@ class OverlayService : Service() {
 
     override fun onCreate() {
     super.onCreate()
+    try { java.io.File(filesDir, "ov.txt").appendText("onCreate\n") } catch (_: Throwable) {}
     instance = this
     android.widget.Toast.makeText(this, "OverlayService created", android.widget.Toast.LENGTH_SHORT).show()
 
