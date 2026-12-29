@@ -17,14 +17,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var projectionManager: MediaProjectionManager
-
-    private val overlayPermLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (Settings.canDrawOverlays(this)) {
-            projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
-        }
-    }
+    private var pendingOverlayPerm = false
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -36,15 +29,20 @@ class MainActivity : AppCompatActivity() {
                 putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, res.data)
             }
             ContextCompat.startForegroundService(this, svc)
-            startOverlayService()
+            Toast.makeText(this, "Сервис захвата запущен", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Захват экрана отклонён", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private val notifPermLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
+    private val overlayPermLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (pendingOverlayPerm && Settings.canDrawOverlays(this)) {
+            pendingOverlayPerm = false
+            requestProjection()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,51 +53,30 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
         }
 
         findViewById<Button>(R.id.btnStart).setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                overlayPermLauncher.launch(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                pendingOverlayPerm = true
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
                 )
             } else {
-                projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+                requestProjection()
             }
-        }
-
-        findViewById<Button>(R.id.btnSettings).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
         findViewById<Button>(R.id.btnStop).setOnClickListener {
-            val stopCapture = Intent(this, ScreenCaptureService::class.java).apply {
-                action = "stop"
-            }
-            startService(stopCapture)
-            stopService(Intent(this, OverlayService::class.java))
-            stopService(Intent(this, FloatingMenuService::class.java))
-            Toast.makeText(this, "Остановлено", Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-
-        findViewById<Button>(R.id.btnFloatingMenu).setOnClickListener {
-            if (!Settings.canDrawOverlays(this)) {
-                startActivity(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-                )
-            } else {
-                val i = Intent(this, FloatingMenuService::class.java)
-                ContextCompat.startForegroundService(this, i)
-            }
+            stopService(Intent(this, ScreenCaptureService::class.java))
+            Toast.makeText(this, "Сервис остановлен", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun startOverlayService() {
-        val i = Intent(this, OverlayService::class.java)
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+    private fun requestProjection() {
+        projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
     }
 }
