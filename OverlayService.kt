@@ -50,11 +50,9 @@ class OverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
-        super.onCreate()
-        instance = this
-        android.widget.Toast.makeText(this, "OverlayService created", android.widget.Toast.LENGTH_SHORT).show()
-        createChannel()
-        startForeground(NOTIF_ID, buildNotification())
+    super.onCreate()
+    instance = this
+    android.widget.Toast.makeText(this, "OverlayService created", android.widget.Toast.LENGTH_SHORT).show()
 
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
